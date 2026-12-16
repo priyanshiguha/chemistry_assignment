@@ -1,0 +1,97 @@
+"""
+BT-101 Engineering Chemistry | Programming Assignment No. 1
+Title : Development of a Water Quality Analysis Program
+Unit  : I - Water Chemistry
+Aim   : Calculate total hardness (mg/L = ppm as CaCO3) from EDTA titration data,
+        classify the water, and find % of temporary / permanent hardness.
+"""
+import sys
+
+try:                                   # lets the terminal print special symbols
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+
+def get_number(prompt, allow_zero=False):
+    """Keep asking until the user types a valid positive number."""
+    while True:
+        text = input(prompt).strip()
+        try:
+            value = float(text)
+        except ValueError:
+            print("  Invalid input. Please type a number, e.g. 25 or 0.01")
+            continue
+        if value < 0 or (value == 0 and not allow_zero):
+            print("  The value must be greater than zero." if not allow_zero
+                  else "  The value cannot be negative.")
+            continue
+        return value
+
+
+def calculate_hardness(v_edta_ml, molarity, sample_ml):
+    """Hardness (mg/L as CaCO3) = V x M x 100000 / S"""
+    return (v_edta_ml * molarity * 100000) / sample_ml
+
+
+def hardness_category(hardness):
+    """Standard classification of water by hardness (mg/L as CaCO3)."""
+    if hardness <= 60:
+        return "Soft water"
+    elif hardness <= 120:
+        return "Moderately hard water"
+    elif hardness <= 180:
+        return "Hard water"
+    return "Very hard water"
+
+
+def total_hardness_task():
+    print("\n--- Total Hardness by EDTA Titration ---")
+    sample = get_number("1. Volume of water sample S (mL)      : ")
+    v_edta = get_number("2. Volume of EDTA consumed V (mL)      : ")
+    molarity = get_number("3. Molarity of EDTA M (mol/L)         : ")
+
+    hardness = calculate_hardness(v_edta, molarity, sample)
+    print("\nCalculation: Hardness = (V x M x 100000) / S")
+    print(f"           = ({v_edta:g} x {molarity:g} x 100000) / {sample:g}")
+    print(f"Total hardness = {hardness:.2f} mg/L (ppm) as CaCO3")
+    print(f"Category       = {hardness_category(hardness)}")
+
+
+def temporary_permanent_task():
+    print("\n--- Temporary and Permanent Hardness (% contribution) ---")
+    temporary = get_number("Temporary hardness (ppm as CaCO3) : ", allow_zero=True)
+    permanent = get_number("Permanent hardness (ppm as CaCO3) : ", allow_zero=True)
+    total = temporary + permanent
+    if total == 0:
+        print("Total hardness is zero, so percentages cannot be calculated.")
+        return
+    print(f"\nTotal hardness       = {total:.2f} ppm")
+    print(f"Temporary hardness   = {temporary / total * 100:.2f} %")
+    print(f"Permanent hardness   = {permanent / total * 100:.2f} %")
+    print(f"Category (total)     = {hardness_category(total)}")
+
+
+def main():
+    print("=" * 56)
+    print("      WATER QUALITY ANALYSIS PROGRAM (Assignment 1)")
+    print("=" * 56)
+    while True:
+        print("\nMENU")
+        print("  1. Calculate total hardness (EDTA titration)")
+        print("  2. Percentage of temporary and permanent hardness")
+        print("  3. Exit")
+        choice = input("Enter your choice (1-3): ").strip()
+        if choice == "1":
+            total_hardness_task()
+        elif choice == "2":
+            temporary_permanent_task()
+        elif choice == "3":
+            print("Thank you!")
+            break
+        else:
+            print("  Please enter 1, 2 or 3.")
+
+
+if __name__ == "__main__":
+    main()

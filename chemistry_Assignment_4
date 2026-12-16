@@ -1,0 +1,253 @@
+"""
+BT-101 Engineering Chemistry | Programming Assignment No. 4
+Title : Development of a Polymer Identification System
+Unit  : IV - Polymer and Polymerization
+Aim   : Menu-driven program to classify common polymers (thermoplastic /
+        thermosetting), show monomers, properties and applications, and to
+        list biodegradable polymers separately.
+"""
+import sys
+import textwrap
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+# ---------------------------------------------------------------------------
+# DATABASE 1 : commonly used (non-biodegradable) polymers
+# ---------------------------------------------------------------------------
+POLYMERS = {
+    "PVC": {
+        "full_name": "Polyvinyl chloride (PVC)",
+        "aliases": ["pvc", "polyvinylchloride"],
+        "type": "Thermoplastic",
+        "monomers": "Vinyl chloride (CH2=CHCl)",
+        "properties": "Rigid, hard and strong; good chemical and flame resistance; "
+                      "good electrical insulator; becomes flexible when plasticiser is added.",
+        "applications": "Water pipes, cable insulation, window frames, flooring, "
+                        "raincoats, credit cards.",
+    },
+    "PMMA": {
+        "full_name": "Polymethyl methacrylate (PMMA, Plexiglass / Perspex)",
+        "aliases": ["pmma", "plexiglass", "perspex", "polymethylmethacrylate"],
+        "type": "Thermoplastic",
+        "monomers": "Methyl methacrylate (CH2=C(CH3)COOCH3)",
+        "properties": "Highly transparent (about 92 % light transmission); hard, "
+                      "light and weather-resistant; more shatter-resistant than glass.",
+        "applications": "Aircraft windows, lenses, signboards, light fittings, "
+                        "aquariums, bone cement and dentures.",
+    },
+    "Teflon": {
+        "full_name": "Teflon (Polytetrafluoroethylene, PTFE)",
+        "aliases": ["teflon", "ptfe", "polytetrafluoroethylene"],
+        "type": "Thermoplastic",
+        "monomers": "Tetrafluoroethylene (CF2=CF2)",
+        "properties": "Very high chemical resistance; very low friction (non-stick); "
+                      "stable up to about 260 C; excellent electrical insulator.",
+        "applications": "Non-stick coating on cookware, gaskets, seals, bearings, "
+                        "cable insulation, chemical-plant linings.",
+    },
+    "Nylon-6": {
+        "full_name": "Nylon-6 (Polycaprolactam)",
+        "aliases": ["nylon6", "polycaprolactam", "perlon"],
+        "type": "Thermoplastic",
+        "monomers": "Caprolactam (ring opens on polymerisation)",
+        "properties": "Tough, strong and elastic; high abrasion resistance; "
+                      "good fibre-forming ability; absorbs some moisture.",
+        "applications": "Textile fibres, ropes, fishing nets, tyre cords, "
+                        "gears, bearings, brush bristles.",
+    },
+    "Nylon-6,6": {
+        "full_name": "Nylon-6,6 (Polyhexamethylene adipamide)",
+        "aliases": ["nylon66", "nylon6,6", "polyhexamethyleneadipamide"],
+        "type": "Thermoplastic",
+        "monomers": "Hexamethylenediamine + Adipic acid",
+        "properties": "High tensile strength and melting point (about 265 C); "
+                      "high abrasion resistance; good fibre-forming ability.",
+        "applications": "Fabrics, carpets, tyre cords, parachutes, zips, "
+                        "gears and machine parts.",
+    },
+    "Polyester": {
+        "full_name": "Polyester (PET / Terylene / Dacron)",
+        "aliases": ["polyester", "pet", "terylene", "dacron", "polyethyleneterephthalate"],
+        "type": "Thermoplastic",
+        "monomers": "Ethylene glycol + Terephthalic acid",
+        "properties": "Strong, crease-resistant fibre; low moisture absorption; "
+                      "good resistance to chemicals and sunlight.",
+        "applications": "Clothing fabrics, soft-drink bottles, films, tyre cords, "
+                        "sails, seat belts.",
+    },
+    "Phenol-formaldehyde resin": {
+        "full_name": "Phenol-formaldehyde resin (Bakelite)",
+        "aliases": ["phenolformaldehyderesin", "phenolformaldehyde", "bakelite", "pf"],
+        "type": "Thermosetting",
+        "monomers": "Phenol + Formaldehyde",
+        "properties": "Hard, rigid and brittle; heat resistant; good electrical "
+                      "insulator; resistant to acids; cannot be re-melted.",
+        "applications": "Electrical switches and sockets, handles of cookers and pans, "
+                        "laminates, adhesives, brake linings.",
+    },
+    "Urea-formaldehyde resin": {
+        "full_name": "Urea-formaldehyde resin",
+        "aliases": ["ureaformaldehyderesin", "ureaformaldehyde", "uf"],
+        "type": "Thermosetting",
+        "monomers": "Urea + Formaldehyde",
+        "properties": "Colourless, hard and scratch resistant; good electrical "
+                      "insulator; poor resistance to water and strong alkalis.",
+        "applications": "Adhesives for plywood and particle board, buttons, "
+                        "bottle caps, electrical fittings, laminates.",
+    },
+    "Buna-N": {
+        "full_name": "Buna-N (Nitrile rubber, NBR)",
+        "aliases": ["bunan", "nbr", "nitrilerubber"],
+        "type": "Thermosetting (elastomer - cross-links on vulcanisation)",
+        "monomers": "1,3-Butadiene + Acrylonitrile",
+        "properties": "Excellent resistance to oils, fuels and solvents; good "
+                      "abrasion resistance; poor resistance to ozone and sunlight.",
+        "applications": "Oil seals, gaskets, fuel hoses, printing rollers, "
+                        "oil-resistant gloves, conveyor belts.",
+    },
+    "Buna-S": {
+        "full_name": "Buna-S (Styrene-butadiene rubber, SBR / GR-S)",
+        "aliases": ["bunas", "sbr", "grs", "styrenebutadienerubber"],
+        "type": "Thermosetting (elastomer - cross-links on vulcanisation)",
+        "monomers": "1,3-Butadiene (about 75 %) + Styrene (about 25 %)",
+        "properties": "Good abrasion resistance and ageing resistance; "
+                      "good mechanical strength; poor resistance to oils.",
+        "applications": "Car tyres, footwear soles, conveyor belts, gaskets, "
+                        "wire and cable insulation.",
+    },
+}
+
+# ---------------------------------------------------------------------------
+# DATABASE 2 : biodegradable polymers (kept separate - additional task)
+# ---------------------------------------------------------------------------
+BIODEGRADABLE = {
+    "PHBV": {
+        "full_name": "PHBV (Poly-3-hydroxybutyrate-co-3-hydroxyvalerate)",
+        "aliases": ["phbv"],
+        "type": "Thermoplastic",
+        "monomers": "3-Hydroxybutanoic acid + 3-Hydroxypentanoic acid",
+        "properties": "Biodegradable by bacteria; tough, less brittle than PHB; "
+                      "made by bacterial fermentation.",
+        "applications": "Orthopaedic devices, controlled drug release capsules, "
+                        "packaging, disposable items.",
+    },
+    "Nylon-2-nylon-6": {
+        "full_name": "Nylon-2-nylon-6",
+        "aliases": ["nylon2nylon6"],
+        "type": "Thermoplastic",
+        "monomers": "Glycine (H2N-CH2-COOH) + Aminocaproic acid (6-aminohexanoic acid)",
+        "properties": "Alternating polyamide; biodegradable because the amide "
+                      "linkages are attacked by microbes.",
+        "applications": "Biodegradable packaging and bags, surgical items.",
+    },
+    "PLA": {
+        "full_name": "PLA (Polylactic acid)",
+        "aliases": ["pla", "polylacticacid"],
+        "type": "Thermoplastic",
+        "monomers": "Lactic acid (2-hydroxypropanoic acid)",
+        "properties": "Biodegradable and made from renewable resources (corn starch); "
+                      "transparent and fairly strong; softens at low temperature.",
+        "applications": "Disposable cups and cutlery, food packaging, surgical sutures, "
+                        "3D-printing filament.",
+    },
+}
+
+
+def normalise(text):
+    """lower-case and remove spaces, hyphens, commas so 'Nylon 6,6' == 'nylon66'."""
+    return "".join(ch for ch in text.lower() if ch.isalnum() or ch == ",").replace(",", "")
+
+
+def find_polymer(user_text):
+    """Return (key, data, is_biodegradable) or (None, None, False)."""
+    wanted = normalise(user_text)
+    for database, is_bio in ((POLYMERS, False), (BIODEGRADABLE, True)):
+        for key, data in database.items():
+            names = [normalise(key), normalise(data["full_name"])] + data["aliases"]
+            if wanted in names:
+                return key, data, is_bio
+    return None, None, False
+
+
+def show(data, is_bio):
+    def line(label, text):
+        wrapped = textwrap.fill(text, width=62, subsequent_indent=" " * 17,
+                                 break_on_hyphens=False)
+        print(f"{label:<17}{wrapped}")
+    print("\n" + "=" * 62)
+    line("Polymer:", data["full_name"])
+    line("Type:", data["type"])
+    line("Biodegradable:", "Yes" if is_bio else "No")
+    line("Monomer(s):", data["monomers"])
+    line("Properties:", data["properties"])
+    line("Applications:", data["applications"])
+    print("=" * 62)
+
+
+def identify_polymer():
+    name = input("\nEnter the name of the polymer (e.g. PVC, Nylon-6,6, Bakelite): ").strip()
+    if not name:
+        print("  You did not type anything.")
+        return
+    key, data, is_bio = find_polymer(name)
+    if data is None:
+        print(f"  '{name}' was not found. Use option 2 to see the available polymers.")
+    else:
+        show(data, is_bio)
+
+
+def list_polymers():
+    print("\nPolymers in the main database:")
+    for number, (key, data) in enumerate(POLYMERS.items(), start=1):
+        print(f"  {number:>2}. {key:<26} - {data['type'].split(' (')[0]}")
+
+
+def list_biodegradable():
+    print("\nBIODEGRADABLE POLYMERS")
+    for key, data in BIODEGRADABLE.items():
+        show(data, True)
+
+
+def classify_by_type():
+    print("\nTHERMOPLASTIC polymers (soften on heating, can be re-moulded):")
+    for key, data in POLYMERS.items():
+        if data["type"].startswith("Thermoplastic"):
+            print("   -", key)
+    print("THERMOSETTING polymers (permanently hard after moulding):")
+    for key, data in POLYMERS.items():
+        if data["type"].startswith("Thermosetting"):
+            print("   -", key)
+
+
+def main():
+    print("=" * 62)
+    print("        POLYMER IDENTIFICATION SYSTEM (Assignment 4)")
+    print("=" * 62)
+    while True:
+        print("\nMENU")
+        print("  1. Identify a polymer (type, monomers, properties, uses)")
+        print("  2. List all polymers in the database")
+        print("  3. Show thermoplastic and thermosetting polymers separately")
+        print("  4. Show biodegradable polymers")
+        print("  5. Exit")
+        choice = input("Enter your choice (1-5): ").strip()
+        if choice == "1":
+            identify_polymer()
+        elif choice == "2":
+            list_polymers()
+        elif choice == "3":
+            classify_by_type()
+        elif choice == "4":
+            list_biodegradable()
+        elif choice == "5":
+            print("Thank you!")
+            break
+        else:
+            print("  Please enter a number from 1 to 5.")
+
+
+if __name__ == "__main__":
+    main()

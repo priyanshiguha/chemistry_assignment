@@ -1,0 +1,231 @@
+"""
+BT-101 Engineering Chemistry | Programming Assignment No. 5
+Title : Electronic Configuration and Periodic Properties Calculator
+Unit  : VII - Periodic Properties
+Aim   : From the atomic number (1-118) show the electronic configuration
+        (Aufbau principle), period, block, valence electrons and class of the
+        element; also show a database of the first 20 elements.
+"""
+import sys
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+SYMBOLS = ("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni "
+           "Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe "
+           "Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg "
+           "Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg "
+           "Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og").split()
+NAMES = ("Hydrogen Helium Lithium Beryllium Boron Carbon Nitrogen Oxygen Fluorine Neon "
+         "Sodium Magnesium Aluminium Silicon Phosphorus Sulfur Chlorine Argon Potassium "
+         "Calcium Scandium Titanium Vanadium Chromium Manganese Iron Cobalt Nickel Copper "
+         "Zinc Gallium Germanium Arsenic Selenium Bromine Krypton Rubidium Strontium "
+         "Yttrium Zirconium Niobium Molybdenum Technetium Ruthenium Rhodium Palladium "
+         "Silver Cadmium Indium Tin Antimony Tellurium Iodine Xenon Caesium Barium "
+         "Lanthanum Cerium Praseodymium Neodymium Promethium Samarium Europium Gadolinium "
+         "Terbium Dysprosium Holmium Erbium Thulium Ytterbium Lutetium Hafnium Tantalum "
+         "Tungsten Rhenium Osmium Iridium Platinum Gold Mercury Thallium Lead Bismuth "
+         "Polonium Astatine Radon Francium Radium Actinium Thorium Protactinium Uranium "
+         "Neptunium Plutonium Americium Curium Berkelium Californium Einsteinium Fermium "
+         "Mendelevium Nobelium Lawrencium Rutherfordium Dubnium Seaborgium Bohrium "
+         "Hassium Meitnerium Darmstadtium Roentgenium Copernicium Nihonium Flerovium "
+         "Moscovium Livermorium Tennessine Oganesson").split()
+
+LETTERS = "spdf"                                   # l = 0,1,2,3
+NOBLE_GASES = [2, 10, 18, 36, 54, 86, 118]         # end of each period
+SUPERSCRIPT = str.maketrans("0123456789",
+                            "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+
+# Known ground-state exceptions to the simple Aufbau order: {Z: {subshell: electrons}}
+EXCEPTIONS = {
+    24: {"4s": 1, "3d": 5},      29: {"4s": 1, "3d": 10},
+    41: {"5s": 1, "4d": 4},      42: {"5s": 1, "4d": 5},
+    44: {"5s": 1, "4d": 7},      45: {"5s": 1, "4d": 8},
+    46: {"5s": 0, "4d": 10},     47: {"5s": 1, "4d": 10},
+    57: {"4f": 0, "5d": 1},      58: {"4f": 1, "5d": 1},
+    64: {"4f": 7, "5d": 1},      78: {"6s": 1, "5d": 9},
+    79: {"6s": 1, "5d": 10},     89: {"5f": 0, "6d": 1},
+    90: {"5f": 0, "6d": 2},      91: {"5f": 2, "6d": 1},
+    92: {"5f": 3, "6d": 1},      93: {"5f": 4, "6d": 1},
+    96: {"5f": 7, "6d": 1},      103: {"6d": 0, "7p": 1},
+}
+
+
+def aufbau_order():
+    """Subshells in Madelung order: increasing (n + l), then increasing n."""
+    shells = [(n, l) for n in range(1, 8) for l in range(0, 4) if l < n]
+    shells.sort(key=lambda s: (s[0] + s[1], s[0]))
+    return shells
+
+
+def configuration(z):
+    """Return {(n, l): electrons} for atomic number z using Aufbau + exceptions."""
+    config, remaining = {}, z
+    for n, l in aufbau_order():
+        if remaining == 0:
+            break
+        put = min(remaining, 2 * (2 * l + 1))      # capacity of the subshell
+        config[(n, l)] = put
+        remaining -= put
+    for label, electrons in EXCEPTIONS.get(z, {}).items():
+        config[(int(label[0]), LETTERS.index(label[1]))] = electrons
+    return config
+
+
+def fmt(config, keys, sup=True):
+    parts = []
+    for n, l in keys:
+        count = config.get((n, l), 0)
+        if count:
+            parts.append(f"{n}{LETTERS[l]}{str(count).translate(SUPERSCRIPT) if sup else count}")
+    return " ".join(parts)
+
+
+def full_configuration(z, sup=True):
+    cfg = configuration(z)
+    return fmt(cfg, sorted(cfg), sup)              # sorted by shell number n
+
+
+def filling_order(z, sup=True):
+    cfg = configuration(z)
+    return fmt(cfg, [s for s in aufbau_order() if s in cfg], sup)
+
+
+def short_configuration(z, sup=True):
+    """Noble-gas shorthand, e.g. [Ar] 3d5 4s1"""
+    core = max((g for g in NOBLE_GASES if g < z), default=0)
+    if core == 0:
+        return full_configuration(z, sup)
+    core_cfg, cfg = configuration(core), configuration(z)
+    rest = [s for s in sorted(cfg) if cfg[s] != core_cfg.get(s, 0)]
+    return f"[{SYMBOLS[core - 1]}] " + fmt(cfg, rest, sup)
+
+
+def period_of(z):
+    return next(i + 1 for i, last in enumerate(NOBLE_GASES) if z <= last)
+
+
+def block_of(z):
+    if z in (1, 2) or z in (3, 4, 11, 12, 19, 20, 37, 38, 55, 56, 87, 88):
+        return "s"
+    if 58 <= z <= 71 or 90 <= z <= 103:
+        return "f"
+    d_ranges = [(21, 30), (39, 48), (57, 57), (72, 80), (89, 89), (104, 112)]
+    if any(a <= z <= b for a, b in d_ranges):
+        return "d"
+    return "p"
+
+
+def group_of(z):
+    block = block_of(z)
+    if block == "f":
+        return None
+    if z == 2:
+        return 18
+    if block == "s":
+        return {3: 1, 4: 2}.get(z, 1 if z in (1, 11, 19, 37, 55, 87) else 2)
+    if block == "p":
+        shell_start = {5: 13, 13: 13, 31: 13, 49: 13, 81: 13, 113: 13}
+        start = max(s for s in shell_start if s <= z)
+        return 13 + (z - start)
+    if z in (57, 89):
+        return 3
+    first = {21: 3, 39: 3, 72: 4, 104: 4}
+    start = max(s for s in first if s <= z)
+    return first[start] + (z - start)
+
+
+def valence_electrons(z):
+    """s/p block : electrons in the outermost shell (ns + np).
+       d block   : electrons in ns + (n-1)d.
+       f block   : electrons outside the previous noble-gas core
+                   (ns + (n-1)d + (n-2)f)."""
+    cfg, n = configuration(z), period_of(z)
+    block = block_of(z)
+    if block in ("s", "p"):
+        return sum(e for (shell, _), e in cfg.items() if shell == n)
+    if block == "d":
+        return cfg.get((n, 0), 0) + cfg.get((n - 1, 2), 0)
+    core = max(g for g in NOBLE_GASES if g < z)
+    return z - core
+
+
+def classify(z):
+    block, group = block_of(z), group_of(z)
+    if block == "s" or block == "p":
+        if group == 18:
+            return "Representative element (noble gas)"
+        return "Representative element (main-group)"
+    if block == "d":
+        if group == 12:
+            return "d-block element (Group 12; not a true transition element by IUPAC)"
+        return "Transition element"
+    return "Inner-transition element (" + ("lanthanoid)" if z <= 71 else "actinoid)")
+
+
+def show_element(z):
+    group = group_of(z)
+    print("\n" + "=" * 62)
+    print(f"Atomic number     : {z}")
+    print(f"Element           : {NAMES[z - 1]} ({SYMBOLS[z - 1]})")
+    print(f"Configuration     : {full_configuration(z)}")
+    print(f"Short form        : {short_configuration(z)}")
+    print(f"Aufbau fill order : {filling_order(z)}")
+    print(f"Period            : {period_of(z)}")
+    print(f"Block             : {block_of(z)}-block")
+    print(f"Group             : {group if group else 'f-block (no group number)'}")
+    print(f"Valence electrons : {valence_electrons(z)}")
+    print(f"Classification    : {classify(z)}")
+    if z in EXCEPTIONS:
+        print("Note: this element is an exception to the simple Aufbau order "
+              "(extra stability of half/fully filled subshells).")
+    if z > 103:
+        print("Note: configuration of this superheavy element is predicted.")
+    print("=" * 62)
+
+
+def build_database(count=20):
+    """Small database of the first `count` elements."""
+    return {z: {"symbol": SYMBOLS[z - 1], "name": NAMES[z - 1],
+                "config": full_configuration(z), "valence": valence_electrons(z)}
+            for z in range(1, count + 1)}
+
+
+def show_database():
+    db = build_database(20)
+    print("\nFIRST 20 ELEMENTS - DATABASE")
+    print(f"{'Z':>3}  {'Symbol':<7}{'Element':<12}{'Electronic configuration':<28}{'Valence e-':>10}")
+    print("-" * 62)
+    for z, row in db.items():
+        print(f"{z:>3}  {row['symbol']:<7}{row['name']:<12}{row['config']:<28}{row['valence']:>10}")
+
+
+def main():
+    print("=" * 62)
+    print("   ELECTRONIC CONFIGURATION & PERIODIC PROPERTIES (Assignment 5)")
+    print("=" * 62)
+    while True:
+        print("\nMENU")
+        print("  1. Find configuration and properties of an element")
+        print("  2. Show database of the first 20 elements")
+        print("  3. Exit")
+        choice = input("Enter your choice (1-3): ").strip()
+        if choice == "1":
+            text = input("Enter the atomic number (1-118): ").strip()
+            if text.isdigit() and 1 <= int(text) <= 118:
+                show_element(int(text))
+            else:
+                print("  Invalid input. Please enter a whole number from 1 to 118.")
+        elif choice == "2":
+            show_database()
+        elif choice == "3":
+            print("Thank you!")
+            break
+        else:
+            print("  Please enter 1, 2 or 3.")
+
+
+if __name__ == "__main__":
+    main()
